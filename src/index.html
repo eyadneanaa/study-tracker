@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متتبع الدراسة</title>
+<style>
+@font-face{font-family:"Cairo";font-weight:400 900;src:url(fonts/cairo-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Cairo";font-weight:400 900;src:url(fonts/cairo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F,U+2212}
+@font-face{font-family:"Pixelify Sans";font-weight:500 700;src:url(fonts/pixelify-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:light dark;--bg:light-dark(#F4F1E9,#0A1128);--card:light-dark(#fffdf6,#111a38);--soft:light-dark(#e6e0cf,#1c2852);--ink:light-dark(#0A1128,#F4F1E9);--muted:light-dark(#4e5670,#a8b1cc);--edge:light-dark(#0A1128,#3d4f8f);--shadow:light-dark(#0A1128,#02050f);--amber:#FFB703;--cyan:#00D4FF;--navy:#0A1128;--danger:light-dark(#b8321f,#ff7a6b);--px:"Pixelify Sans",ui-monospace,monospace;--ar:"Cairo",Tahoma,"Noto Sans Arabic",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ar);overflow-x:clip}
+h1,h2{font-family:var(--ar);font-weight:900;margin:0}
+h2{font-size:1.35rem;line-height:1.3;margin-bottom:12px}
+.muted{color:var(--muted);font-size:.9rem}
+.hidden{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1;min-width:150px}
+.card{background:var(--card);border:3px solid var(--edge);box-shadow:5px 5px 0 var(--shadow);padding:16px 18px;margin-bottom:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:3px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);padding:2px 12px;font-weight:800;font-size:.9rem}
+.pill b{font-family:var(--px);font-size:1.05rem}
+.ico{width:18px;height:18px;image-rendering:pixelated;flex:none}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--edge);border-radius:0;padding:7px 14px;min-height:44px}
+input,select{font-size:16px}
+button{cursor:pointer;font-weight:800;box-shadow:3px 3px 0 var(--shadow);transition:transform .06s,box-shadow .06s}
+button:hover{background:var(--soft)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--shadow)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.primary,button.on{background:var(--amber);color:var(--navy);border-color:var(--navy)}
+button.cyan{background:var(--cyan);color:var(--navy);border-color:var(--navy)}
+button.danger{color:var(--danger)}
+button.danger-solid{background:var(--danger);color:#fff;border-color:var(--navy)}
+button.sm{min-height:36px;padding:2px 10px;box-shadow:2px 2px 0 var(--shadow)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+input[type=number]{width:76px;text-align:center;font-family:var(--px)}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;max-width:960px;margin:0 auto;padding:22px 16px 8px}
+header h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.1;display:flex;align-items:center;gap:10px}
+header h1 .ico{width:30px;height:30px}
+nav{display:flex;gap:8px;max-width:960px;margin:0 auto;padding:10px 16px 6px;overflow-x:auto}
+nav button{white-space:nowrap;flex:none}
+main{max-width:960px;margin:0 auto;padding:18px 16px 60px}
+</style>
+<header>
+  <h1><svg class="ico" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="1" fill="#256b3d"/><rect x="1" y="1" width="6" height="1" fill="#7be08a"/><rect x="0" y="2" width="8" height="1" fill="#3fae5a"/><rect x="1" y="3" width="6" height="1" fill="#3fae5a"/><rect x="2" y="4" width="4" height="1" fill="#256b3d"/><rect x="3" y="5" width="2" height="3" fill="#8a5a2b"/><rect x="5" y="2" width="1" height="1" fill="#FFB703"/></svg>متتبع الدراسة</h1>
+  <span id="date" class="muted"></span>
+  <div class="row">
+    <span class="pill"><svg class="ico" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="4" y="0" width="1" height="1" fill="#FFB703"/><rect x="3" y="1" width="2" height="1" fill="#FFB703"/><rect x="3" y="2" width="3" height="1" fill="#FFB703"/><rect x="2" y="3" width="4" height="1" fill="#FFB703"/><rect x="1" y="4" width="6" height="2" fill="#FFB703"/><rect x="2" y="6" width="4" height="1" fill="#FFB703"/><rect x="3" y="7" width="2" height="1" fill="#FFB703"/><rect x="3" y="4" width="2" height="3" fill="#00D4FF"/></svg>أيام متتالية: <b id="streak">0</b></span>
+    <span class="pill"><svg class="ico" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="2" y="0" width="4" height="1" fill="#256b3d"/><rect x="1" y="1" width="6" height="3" fill="#3fae5a"/><rect x="2" y="4" width="4" height="1" fill="#256b3d"/><rect x="3" y="5" width="2" height="3" fill="#8a5a2b"/></svg>الأشجار: <b id="trees-pill">0</b></span>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="timer" class="on">المؤقت</button>
+  <button data-tab="land">أرضي</button>
+  <button data-tab="dashboard">الإحصائيات</button>
+  <button data-tab="logs">سجل الجلسات</button>
+  <button data-tab="subjects">المواد</button>
+</nav>
+
+<main>
+<style>
+.ringbox{position:relative;width:min(290px,82vw);aspect-ratio:1;margin:10px auto 18px}
+.ringbox canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.ringbox .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+#timer-display{font:700 clamp(1.6rem,8vw,2.3rem)/1.1 var(--px);direction:ltr;letter-spacing:.04em}
+#phase{font-size:.8rem}
+.controls{display:flex;justify-content:center;gap:14px}
+.controls button{width:62px;height:62px;font:700 1.4rem var(--px);padding:0}
+.mini{display:flex;gap:14px;align-items:center;cursor:pointer}
+.mini canvas{width:72px;height:72px;image-rendering:pixelated;background:#0A1128;border:3px solid var(--navy);flex:none}
+.bar{height:12px;background:var(--soft);border:2px solid var(--edge);margin-top:6px}
+.bar i{display:block;height:100%;background:var(--amber)}
+</style>
+  <!-- Timer -->
+  <section id="view-timer">
+    <div class="card row">
+      <label class="muted" for="subject">المادة:</label>
+      <select id="subject" class="grow"></select>
+      <button id="mode-stopwatch" class="on">مؤقت مفتوح</button>
+      <button id="mode-pomodoro">بومودورو 25/5</button>
+    </div>
+
+    <div class="ringbox">
+      <canvas id="ring" width="64" height="64"></canvas>
+      <div class="c">
+        <span id="phase" class="pill">جلسة مفتوحة</span>
+        <div id="timer-display">00:00:00</div>
+        <span id="status" class="muted">جاهز لبدء التركيز</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-start" class="primary" title="بدء / إيقاف مؤقت">▶</button>
+      <button id="btn-save" class="cyan" title="إنهاء وحفظ" disabled>■</button>
+      <button id="btn-reset" title="إعادة ضبط">↺</button>
+    </div>
+
+    <div class="card row" style="margin-top:22px">
+      <span class="muted">مدة الجلسة:</span>
+      <input type="number" id="target-h" min="0" max="12" value="1"> <span class="muted">ساعة</span>
+      <input type="number" id="target-m" min="0" max="59" value="0"> <span class="muted">دقيقة</span>
+      <span class="muted">(صفر = مفتوحة)</span>
+      <b id="remaining" class="grow" style="color:var(--amber);font-weight:800"></b>
+    </div>
+
+    <div class="card">
+      <label class="muted" for="note">ملاحظات الجلسة (اختياري):</label>
+      <input id="note" style="width:100%;margin-top:6px" placeholder="ما الذي أنجزته؟ (مثل: حل 20 مسألة)">
+    </div>
+
+    <div class="card mini" id="mini" title="افتح أرضي">
+      <canvas id="mini-tree" width="40" height="40"></canvas>
+      <div class="grow">
+        <b id="mini-title">الشجرة الحالية</b>
+        <div class="bar"><i id="mini-bar" style="width:0"></i></div>
+        <span id="mini-sub" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+<style>
+.landbox{background:#0A1128;border:3px solid var(--navy);box-shadow:5px 5px 0 var(--shadow);margin-bottom:18px;position:relative}
+#land{width:100%;height:auto;display:block;image-rendering:pixelated}
+.landbox .tag{position:absolute;top:10px;right:12px;color:#F4F1E9;font:900 1.15rem/1.2 var(--ar);text-shadow:2px 2px 0 #000}
+.landbox .tag small{display:block;font:600 .85rem var(--ar);color:#00D4FF}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin-bottom:18px}
+.stats .card{margin:0}
+.stats b{display:block;font:700 1.7rem/1.3 var(--px)}
+.rules{display:grid;gap:10px}
+.rules div{display:flex;gap:10px;align-items:flex-start}
+.rules span.k{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--amber);color:var(--navy);border:2px solid var(--navy);font:700 1rem var(--px)}
+.rules span.k.c{background:var(--cyan)}
+.rules span.k.r{background:var(--danger);color:#fff}
+#land-note{font-weight:800}
+</style>
+  <!-- Land -->
+  <section id="view-land" class="hidden">
+    <div class="landbox">
+      <canvas id="land"></canvas>
+      <div class="tag" id="land-tag">أرضي<small id="land-health"></small></div>
+    </div>
+    <p id="land-note"></p>
+    <div class="stats">
+      <div class="card"><span class="muted">نقاط الأرض</span><b id="l-score">0</b></div>
+      <div class="card"><span class="muted">أشجار مكتملة</span><b id="l-full">0</b></div>
+      <div class="card"><span class="muted">الشجرة الحالية</span><b id="l-stage">0 / 6</b>
+        <div class="bar"><i id="l-bar" style="width:0"></i></div></div>
+      <div class="card"><span class="muted">أيام ضاعت</span><b id="l-missed">0</b></div>
+    </div>
+    <div class="card">
+      <h2>إزاي الأرض بتكبر</h2>
+      <div class="rules">
+        <div><span class="k">1</span><span>كل جلسة بتكبّر الشجرة الحالية. جلسة من <b>ساعة ونص لـ 3 ساعات</b> = مرحلة كاملة، والجلسة الأقصر بتدي جزء من مرحلة على قد مدتها.</span></div>
+        <div><span class="k">6</span><span><b>6 مراحل = شجرة مكتملة</b> بثمار كهرمانية، وبعدها بتتزرع شجرة جديدة مكانها في الأرض.</span></div>
+        <div><span class="k r">−</span><span>كل يوم عدّى من غير مذاكرة: الأرض <b>بتدبل درجة</b> وبتخسر نص مرحلة. ولو الأرض دبلت خالص، بتخسر مرحلة كاملة كل يوم، وممكن شجرة مكتملة ترجع تصغر.</span></div>
+        <div><span class="k c">+</span><span>كل يوم بتذاكر فيه، الأرض بترجع تخضر درجة.</span></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.chart{display:flex;align-items:flex-end;gap:5px;height:170px;direction:ltr}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font:500 .72rem var(--px);color:var(--muted)}
+.chart span{width:100%;background:var(--amber);border:2px solid var(--navy);min-height:3px}
+.dot{display:inline-block;width:12px;height:12px;border:2px solid var(--navy);margin-left:7px;vertical-align:-1px}
+</style>
+  <!-- Dashboard -->
+  <section id="view-dashboard" class="hidden">
+    <h2>الإحصائيات</h2>
+    <div class="stats">
+      <div class="card"><span class="muted">دراسة اليوم</span><b id="d-today">0س 0د</b>
+        <div class="bar"><i id="d-goal" style="width:0"></i></div>
+        <span class="muted">الهدف اليومي: 4 ساعات</span></div>
+      <div class="card"><span class="muted">الإجمالي</span><b id="d-total">0س 0د</b></div>
+      <div class="card"><span class="muted">عدد الجلسات</span><b id="d-count">0</b></div>
+      <div class="card"><span class="muted">أكثر مادة</span><b id="d-top" style="font-family:var(--ar);font-weight:900">-</b></div>
+    </div>
+    <div class="card">
+      <h2>ساعات آخر 14 يومًا <span class="muted">(رقم اليوم من الشهر)</span></h2>
+      <div id="chart" class="chart"></div>
+    </div>
+    <div class="card">
+      <h2>الوقت لكل مادة</h2>
+      <div id="per-subject"></div>
+    </div>
+  </section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:10px 12px;text-align:right;border-bottom:2px dashed var(--soft)}
+tr:last-child td{border-bottom:none}
+th{color:var(--navy);font-weight:800;background:var(--amber);border-bottom:3px solid var(--navy)}
+.table-wrap{overflow-x:auto;padding:0}
+td.dur{color:var(--amber);font:700 1rem var(--px);white-space:nowrap}
+td.act{white-space:nowrap}
+#manual b{width:100%}
+</style>
+  <!-- Logs -->
+  <section id="view-logs" class="hidden">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0">سجل الجلسات</h2>
+      <div class="row">
+        <button id="btn-add">+ جلسة يدوية</button>
+        <button class="danger" id="btn-clear">مسح السجل</button>
+      </div>
+    </div>
+    <form id="manual" class="card row hidden">
+      <b id="m-title">جلسة يدوية</b>
+      <select id="m-subject" class="grow"></select>
+      <input type="date" id="m-date" required>
+      <input type="time" id="m-time" required>
+      <input type="number" id="m-h" min="0" max="24" value="0"> <span class="muted">س</span>
+      <input type="number" id="m-m" min="0" max="59" value="30"> <span class="muted">د</span>
+      <input id="m-note" class="grow" placeholder="ملاحظات (اختياري)">
+      <button class="primary" id="m-save">حفظ</button>
+      <button type="button" id="m-cancel">إلغاء</button>
+    </form>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>التاريخ</th><th>المادة</th><th>المدة</th><th>الملاحظات</th><th></th></tr></thead>
+        <tbody id="logs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Subjects -->
+  <section id="view-subjects" class="hidden">
+    <h2>المواد الدراسية</h2>
+    <form class="card row" id="subject-form">
+      <input id="s-name" class="grow" required maxlength="40" placeholder="اسم المادة الجديدة">
+      <input type="color" id="s-color" value="#FFB703" style="width:60px;padding:2px">
+      <button class="primary">إضافة</button>
+    </form>
+    <div id="subjects"></div>
+  </section>
+</main>
+
+<style>
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#F4F1E9;border:3px solid var(--amber);box-shadow:4px 4px 0 #000;padding:10px 20px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+#toast.show{opacity:1}
+#toast.err{border-color:var(--danger)}
+#dlg{position:fixed;inset:0;background:rgba(10,17,40,.65);display:grid;place-items:center;z-index:10;padding:16px}
+#dlg .card{max-width:420px;width:100%;margin:0}
+#dlg p{margin:0 0 16px;font-weight:800}
+</style>
+<div id="toast"></div>
+<div id="dlg" class="hidden" role="dialog" aria-modal="true">
+  <div class="card"><p id="dlg-msg"></p>
+    <div class="row"><button id="dlg-ok" class="danger-solid">تأكيد</button><button id="dlg-no">إلغاء</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ---------- storage ----------
+const DEFAULT_SUBJECTS = [
+  { id: 'math', name: 'الرياضيات', color: '#FFB703' },
+  { id: 'physics', name: 'الفيزياء', color: '#00D4FF' },
+  { id: 'chemistry', name: 'الكيمياء', color: '#3fae5a' },
+  { id: 'reading', name: 'القراءة والاطلاع', color: '#ff7a6b' }
+];
+const load = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const remove = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+// set when running inside StudyTracker.exe (the page also works alone in a browser)
+const APP = window.chrome && window.chrome.webview;
+const BOOT = new URLSearchParams(APP ? location.hash.slice(1) : '');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const localDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hm = s => Math.floor(s / 3600) + 'س ' + Math.floor(s % 3600 / 60) + 'د';
+const hms = s => [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(pad).join(':');
+const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#64748b';
+
+let subjects = load('focus_subjects', DEFAULT_SUBJECTS);
+if (!Array.isArray(subjects) || !subjects.length) subjects = DEFAULT_SUBJECTS.slice();
+let logs = load('focus_logs', []);
+if (!Array.isArray(logs)) logs = [];
+
+const subjectOf = id => subjects.find(s => s.id === id) || { name: 'مادة محذوفة', color: '#64748b' };
+function saveLogs() { logs.sort((a, b) => new Date(b.date) - new Date(a.date)); save('focus_logs', logs); refreshData(); }
+
+let toastT;
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.className = '', 3200);
+}
+
+// in-page confirm (the browser's confirm() is blocked in the artifact frame)
+let dlgResolve = null;
+function ask(msg, okLabel) {
+  $('dlg-msg').textContent = msg;
+  $('dlg-ok').textContent = okLabel || 'تأكيد';
+  $('dlg').classList.remove('hidden');
+  $('dlg-no').focus();
+  return new Promise(r => dlgResolve = r);
+}
+function closeDlg(v) { $('dlg').classList.add('hidden'); if (dlgResolve) dlgResolve(v); dlgResolve = null; }
+$('dlg-ok').onclick = () => closeDlg(true);
+$('dlg-no').onclick = () => closeDlg(false);
+$('dlg').onclick = e => { if (e.target.id === 'dlg') closeDlg(false); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').classList.contains('hidden')) closeDlg(false); });
+
+// ---------- theme (for canvas colours) ----------
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+};
+new MutationObserver(() => { drawTimer(); renderLand(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { drawTimer(); renderLand(); });
+
+// ---------- tabs ----------
+const TABS = ['timer', 'land', 'dashboard', 'logs', 'subjects'];
+function showTab(tab) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  TABS.forEach(t => $('view-' + t).classList.toggle('hidden', t !== tab));
+  if (tab === 'dashboard') renderDashboard();
+  if (tab === 'land') renderLand();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('mini').onclick = () => showTab('land');
+
+// ---------- the land of trees ----------
+const STAGE_SECS = 90 * 60;                       // 1:30 to 3h = one full stage
+const grow = s => Math.min(1, s / STAGE_SECS);     // shorter sessions give part of a stage, longer ones are capped
+const HEALTH = ['ذابلة', 'عطشانة', 'كويسة', 'خضرا ومزدهرة'];
+
+function gardenState() {
+  const byDay = {};
+  logs.forEach(l => { const d = localDay(new Date(l.date)); (byDay[d] = byDay[d] || []).push(+l.durationSeconds || 0); });
+  const days = Object.keys(byDay).sort(), today = localDay(new Date());
+  let points = 0, health = 3, missed = 0;
+  if (days.length) {
+    const d = new Date(days[0] + 'T12:00');
+    for (let guard = 0; guard < 4000; guard++) {
+      const k = localDay(d);
+      if (k > today) break;
+      if (byDay[k]) { byDay[k].forEach(s => points += grow(s)); health = Math.min(3, health + 1); }
+      else if (k < today) { points = Math.max(0, points - (health > 0 ? 0.5 : 1)); health = Math.max(0, health - 1); missed++; }
+      d.setDate(d.getDate() + 1);
+    }
+  }
+  const full = Math.floor(points / 6 + 1e-9);
+  return { points, health, full, stage: points - full * 6, todayDone: !!byDay[today], missed, any: days.length > 0, score: Math.round(points * 100) };
+}
+
+const hash = (a, b, c) => { let h = Math.imul(a + 7919, 374761393) ^ Math.imul(b + 104729, 668265263) ^ Math.imul(c + 31, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) % 1000; };
+const LEAF = [['#a07a52', '#7a5a3a', '#4e3826'], ['#e0c25a', '#b39436', '#7a6326'], ['#a8d46a', '#6fa84a', '#3f7034'], ['#7be08a', '#3fae5a', '#256b3d']];
+const INK = '#0A1128';
+
+function drawTree(c, cx, by, stage, health, seed) {
+  const P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+  const L = LEAF[health];
+  // dirt mound
+  P(INK, cx - 4, by - 1, 9, 2); P('#6b4a2e', cx - 3, by - 1, 7, 1); P('#8a6238', cx - 2, by - 1, 4, 1);
+  if (stage <= 0) { P('#c9a35b', cx, by - 2); return by - 4; }
+  const s = Math.min(6, Math.max(1, Math.floor(stage + 1e-9)));
+  if (s === 1) {
+    P(INK, cx - 1, by - 4, 3, 3); P(L[1], cx, by - 4, 1, 3);
+    P(INK, cx - 3, by - 6, 3, 2); P(L[0], cx - 2, by - 5, 2, 1);
+    P(INK, cx + 1, by - 7, 3, 2); P(L[1], cx + 1, by - 6, 2, 1);
+    return by - 9;
+  }
+  const trunkH = [0, 0, 4, 6, 8, 10, 12][s], tw = s < 4 ? 1 : s < 6 ? 2 : 3, r = [0, 0, 3, 4, 5.5, 7, 8.5][s];
+  const cy = by - trunkH - Math.round(r * 0.5), x0 = cx - Math.floor(tw / 2);
+  // trunk + roots
+  P(INK, x0 - 1, cy, tw + 2, by - cy);
+  P('#5e3a1a', x0, cy, tw, by - cy - 1); P('#8a5a2b', x0, cy, 1, by - cy - 1);
+  if (s >= 4) { P(INK, x0 - 3, by - 2, 2, 1); P(INK, x0 + tw + 1, by - 2, 2, 1); }
+  // bare branches (show through when the land withers)
+  for (let i = 1; i <= Math.floor(r * 0.8); i++) { P('#5e3a1a', cx - i, cy + 2 - i); P('#5e3a1a', cx + i + tw - 1, cy + 1 - i); }
+  // canopy mask
+  const blobs = [[0, 0, r]];
+  if (s >= 4) blobs.push([-r * 0.7, r * 0.35, r * 0.68], [r * 0.7, r * 0.35, r * 0.68]);
+  if (s >= 5) blobs.push([0, -r * 0.6, r * 0.62]);
+  const R = Math.ceil(r * 1.6) + 2, m = new Set(), key = (x, y) => x + ',' + y;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    if (!blobs.some(([bx, byy, br]) => (dx - bx) ** 2 + (dy - byy) ** 2 <= br * br)) continue;
+    if (health === 0 && hash(dx, dy, seed) % 2 === 0) continue;
+    if (health === 1 && hash(dx, dy, seed) % 6 === 0) continue;
+    m.add(key(dx, dy));
+  }
+  m.forEach(k => { const [dx, dy] = k.split(',').map(Number);
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { if (!m.has(key(dx + a, dy + b))) P(INK, cx + dx + a, cy + dy + b); }); });
+  m.forEach(k => { const [dx, dy] = k.split(',').map(Number), t = (dx + dy) / r;
+    let col = t < -0.55 ? L[0] : t > 0.45 ? L[2] : L[1];
+    if (Math.abs(t + 0.55) < 0.12 && (dx + dy) & 1) col = L[1];
+    P(col, cx + dx, cy + dy); });
+  // fruit on finished healthy trees
+  if (s === 6 && health >= 2) for (let i = 0; i < 7; i++) {
+    const dx = hash(i, 1, seed) % 15 - 7, dy = hash(i, 2, seed) % 13 - 6;
+    if (m.has(key(dx, dy)) && m.has(key(dx, dy + 1))) { P('#FFB703', cx + dx, cy + dy); P('#c27a00', cx + dx, cy + dy + 1); }
+  }
+  // fallen leaves when dry
+  if (health <= 1) for (let i = 0; i < 4; i++) P(L[1], cx - 6 + hash(i, 5, seed) % 13, by + (i % 2));
+  return cy - Math.ceil(r * (s >= 5 ? 1.25 : 1)) - 2;
+}
+
+function drawLand(cv, st) {
+  const cols = 6, slotW = 32, rowH = 24, sky = 34;
+  const trees = st.full + 1;
+  const rows = Math.max(2, Math.ceil(trees / cols) + 1);
+  const W = cols * slotW, H = sky + rows * rowH + 8;
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), P = (col, x, y, w = 1, h = 1) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  // night sky in dithered bands
+  const SKY = ['#0A1128', '#0d1631', '#111c3c', '#162349'];
+  for (let y = 0; y < sky; y++) {
+    const b = Math.min(3, Math.floor(y / (sky / 4)));
+    for (let x = 0; x < W; x++) P((y % 10 === 9 && (x + y) % 2) ? SKY[Math.min(3, b + 1)] : SKY[b], x, y);
+  }
+  for (let i = 0; i < 22; i++) { const x = hash(i, 9, 3) % W, y = hash(i, 8, 3) % (sky - 12); P(i % 5 ? '#F4F1E9' : '#00D4FF', x, y); if (i % 7 === 0) { P('#F4F1E933', x - 1, y); P('#F4F1E933', x + 1, y); } }
+  // moon
+  for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+    if (dx * dx + dy * dy > 25) continue;
+    P((dx - 2) ** 2 + (dy + 1) ** 2 <= 16 ? SKY[0] : '#F4F1E9', 24 + dx, 12 + dy);
+  }
+  // far hills
+  for (let x = 0; x < W; x++) { const h = Math.round(6 + 4 * Math.sin(x / 13) + 2 * Math.sin(x / 5.3)); P('#1b2a57', x, sky - h, 1, h); }
+  // ground
+  const G = [['#5e4f34', '#68583a'], ['#6b6a35', '#77743c'], ['#3d6b36', '#44783c'], ['#2f6b3a', '#357a42']][st.health];
+  for (let y = sky; y < H; y++) for (let x = 0; x < W; x++) P(((x >> 2) + (y >> 2)) % 2 ? G[0] : G[1], x, y);
+  P(INK, 0, sky, W, 1);
+  for (let i = 0; i < 70; i++) { const x = hash(i, 4, 7) % W, y = sky + 3 + hash(i, 5, 7) % (H - sky - 4); P(st.health >= 2 ? '#62c070' : '#8f8a4a', x, y); P(st.health >= 2 ? '#62c070' : '#8f8a4a', x + 1, y - 1); }
+  // trees: back rows first, first trees on the front row, starting from the right
+  let marker = null;
+  for (let row = rows - 1; row >= 0; row--) for (let col = 0; col < cols; col++) {
+    const i = row * cols + col;
+    if (i > st.full) continue;
+    const cx = W - (col * slotW + slotW / 2) + (hash(i, 1, 1) % 5) - 2;
+    const by = H - 6 - row * rowH - (col % 2 ? 5 : 0);
+    const top = drawTree(c, cx, by, i < st.full ? 6 : st.stage, st.health, i + 1);
+    if (i === st.full && st.any) marker = [cx, top];
+  }
+  if (marker) { const [x, y] = marker; P(INK, x - 3, y - 5, 7, 4); P('#FFB703', x - 2, y - 5, 5, 1); P('#FFB703', x - 1, y - 4, 3, 1); P('#FFB703', x, y - 3); }
+  // fireflies on a thriving land
+  if (st.health === 3) for (let i = 0; i < 8; i++) P('#00D4FF', hash(i, 6, 2) % W, sky + 4 + hash(i, 7, 2) % (H - sky - 10));
+}
+
+function drawSingle(cv, st) {
+  const c = cv.getContext('2d');
+  c.fillStyle = '#0A1128'; c.fillRect(0, 0, 40, 40);
+  const G = [['#5e4f34', '#68583a'], ['#6b6a35', '#77743c'], ['#3d6b36', '#44783c'], ['#2f6b3a', '#357a42']][st.health];
+  for (let y = 34; y < 40; y++) for (let x = 0; x < 40; x++) { c.fillStyle = ((x >> 2) + (y >> 2)) % 2 ? G[0] : G[1]; c.fillRect(x, y, 1, 1); }
+  drawTree(c, 20, 37, st.any ? st.stage : 0, st.health, st.full + 1);
+}
+
+function renderLand() {
+  const st = gardenState();
+  $('trees-pill').textContent = st.full;
+  const stageTxt = st.stage.toFixed(1).replace(/\.0$/, '');
+  // mini card on the timer tab
+  drawSingle($('mini-tree'), st);
+  $('mini-title').textContent = `الشجرة رقم ${st.full + 1}: مرحلة ${stageTxt} من 6`;
+  $('mini-bar').style.width = (st.stage / 6 * 100) + '%';
+  $('mini-sub').textContent = `الأرض ${HEALTH[st.health]} · ${st.full} شجرة مكتملة`;
+  if ($('view-land').classList.contains('hidden')) return;
+  drawLand($('land'), st);
+  $('land-health').textContent = 'الأرض ' + HEALTH[st.health];
+  $('l-score').textContent = st.score;
+  $('l-full').textContent = st.full;
+  $('l-stage').textContent = stageTxt + ' / 6';
+  $('l-bar').style.width = (st.stage / 6 * 100) + '%';
+  $('l-missed').textContent = st.missed;
+  const need = Math.max(0, Math.ceil(6 - st.stage - 1e-9));
+  $('land-note').textContent = !st.any ? 'الأرض لسه فاضية. أول جلسة هتزرع أول شجرة.'
+    : !st.todayDone ? 'لسه ما ذاكرتش النهارده. لو اليوم خلص من غير جلسة، الأرض هتدبل وتخسر من حجم الشجر.'
+    : `ذاكرت النهارده، الأرض في أمان. فاضل حوالي ${need} جلسات طويلة (ساعة ونص لـ 3 ساعات) والشجرة دي تكمل.`;
+  $('land-note').style.color = st.any && !st.todayDone ? 'var(--danger)' : '';
+}
+
+// ---------- timer (timestamp based, keeps correct time in background tabs) ----------
+const POMO = { work: 25 * 60000, break: 5 * 60000 };
+const T = { mode: 'stopwatch', phase: 'work', state: 'stopped', studyMs: 0, phaseMs: 0, last: 0, targetMs: 0, notified: false };
+let ticker = null, quiet = false;
+
+function startTicker() {
+  stopTicker();
+  if (APP) { ticker = setInterval(() => tick(), 1000); return; } // the app turns background slowdown off, no Worker needed
+  try { // a Worker is not slowed down when the tab is in the background
+    const url = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'], { type: 'text/javascript' }));
+    ticker = new Worker(url);
+    URL.revokeObjectURL(url);
+    ticker.onmessage = () => tick();
+  } catch (e) { ticker = setInterval(() => tick(), 1000); }
+}
+function stopTicker() {
+  if (!ticker) return;
+  if (ticker.terminate) ticker.terminate(); else clearInterval(ticker);
+  ticker = null;
+}
+
+function tick(now = Date.now()) {
+  if (T.state !== 'running') return;
+  let delta = Math.max(0, now - T.last);
+  T.last = now;
+  if (T.mode === 'stopwatch') T.studyMs += delta;
+  else while (delta > 0) {
+    const use = Math.min(delta, POMO[T.phase] - T.phaseMs);
+    T.phaseMs += use;
+    if (T.phase === 'work') T.studyMs += use; // breaks are not study time
+    delta -= use;
+    if (T.phaseMs >= POMO[T.phase]) switchPhase();
+  }
+  saveTimer();
+  drawTimer();
+}
+
+function switchPhase() {
+  const wasWork = T.phase === 'work';
+  T.phase = wasWork ? 'break' : 'work';
+  T.phaseMs = 0;
+  notify(wasWork ? 'انتهت 25 دقيقة تركيز! خذ استراحة 5 دقائق.' : 'انتهت الاستراحة! ابدأ جلسة جديدة.');
+  drawControls();
+}
+
+function saveTimer() {
+  if (T.state === 'stopped') return remove('focus_timer');
+  save('focus_timer', { timerMode: T.mode, pomodoroPhase: T.phase, timerState: T.state, studyMs: T.studyMs, phaseMs: T.phaseMs,
+    lastTick: T.last, subjectId: $('subject').value, note: $('note').value });
+}
+
+function restoreTimer() {
+  const t = load('focus_target', { h: 1, m: 0 });
+  $('target-h').value = +t.h || 0;
+  $('target-m').value = +t.m || 0;
+  readTarget();
+  if (BOOT.get('mode') === 'pomodoro') T.mode = 'pomodoro';
+  if (subjects.some(x => x.id === BOOT.get('subject'))) $('subject').value = BOOT.get('subject');
+  const s = load('focus_timer', null);
+  if (s && (s.timerState === 'running' || s.timerState === 'paused')) {
+    Object.assign(T, { mode: s.timerMode === 'pomodoro' ? 'pomodoro' : 'stopwatch', phase: s.pomodoroPhase === 'break' ? 'break' : 'work',
+      state: s.timerState, studyMs: +s.studyMs || 0, phaseMs: +s.phaseMs || 0, last: +s.lastTick || Date.now() });
+    if (subjects.some(x => x.id === s.subjectId)) $('subject').value = s.subjectId;
+    $('note').value = s.note || '';
+    T.notified = T.targetMs > 0 && T.studyMs >= T.targetMs;
+    if (T.state === 'running') {
+      // the app kept counting while this page was unloaded, and already showed those notifications
+      const alive = +BOOT.get('alive') || 0;
+      if (alive > T.last) { quiet = true; tick(alive); quiet = false; }
+      // if the browser was closed for more than 2 hours, don't count that time
+      if (Date.now() - T.last > 2 * 3600000) T.last = Date.now();
+      startTicker();
+      tick();
+    }
+  }
+  drawModeButtons();
+  drawControls();
+  drawTimer();
+}
+
+function drawModeButtons() {
+  $('mode-stopwatch').classList.toggle('on', T.mode === 'stopwatch');
+  $('mode-pomodoro').classList.toggle('on', T.mode === 'pomodoro');
+}
+
+function drawControls() {
+  const idle = T.state === 'stopped', running = T.state === 'running';
+  const isBreak = T.mode === 'pomodoro' && T.phase === 'break';
+  $('btn-start').textContent = running ? '❚❚' : '▶';
+  $('btn-save').disabled = idle;
+  $('phase').textContent = T.mode === 'stopwatch' ? 'جلسة مفتوحة' : isBreak ? 'استراحة (5 دقائق)' : 'تركيز (25 دقيقة)';
+  $('status').textContent = idle ? 'جاهز لبدء التركيز' : !running ? 'متوقف مؤقتًا' : isBreak ? 'وقت الاستراحة' : 'ركّز، العدّاد يعمل...';
+}
+
+// pixel ring: full at start, empties as the planned study time is used
+function drawRing(frac, isBreak) {
+  const c = $('ring').getContext('2d'), N = 64, dark = isDark();
+  const on = isBreak ? '#00D4FF' : '#FFB703', off = dark ? '#1c2852' : '#e6e0cf', ink = dark ? '#3d4f8f' : '#0A1128';
+  c.clearRect(0, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x + .5 - 32, dy = y + .5 - 32, d = Math.hypot(dx, dy);
+    if (d < 24 || d >= 31) continue;
+    const a = ((Math.atan2(dx, -dy) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
+    c.fillStyle = (d < 25 || d >= 30) ? ink : (a <= frac ? on : off);
+    c.fillRect(x, y, 1, 1);
+  }
+}
+
+function drawTimer() {
+  const secs = T.mode === 'stopwatch' ? Math.floor(T.studyMs / 1000) : Math.max(0, Math.ceil((POMO[T.phase] - T.phaseMs) / 1000));
+  const txt = hms(secs);
+  $('timer-display').textContent = txt;
+  document.title = T.state === 'running' ? txt + ' • متتبع الدراسة' : 'متتبع الدراسة';
+  const target = T.targetMs, left = Math.max(0, target - T.studyMs);
+  drawRing(target > 0 ? left / target : 1, T.mode === 'pomodoro' && T.phase === 'break');
+  $('remaining').textContent = target <= 0 ? 'جلسة مفتوحة بدون مدة محددة'
+    : left > 0 ? 'المتبقي: ' + hms(Math.ceil(left / 1000)) : 'اكتملت المدة المخططة، أحسنت!';
+  if (T.state === 'running' && target > 0 && left === 0 && !T.notified) {
+    T.notified = true;
+    notify('انتهت مدة الجلسة التي خططت لها. أحسنت!');
+  }
+}
+
+function readTarget() {
+  const h = Math.min(12, Math.max(0, parseInt($('target-h').value) || 0));
+  const m = Math.min(59, Math.max(0, parseInt($('target-m').value) || 0));
+  T.targetMs = (h * 60 + m) * 60000;
+  T.notified = T.targetMs > 0 && T.studyMs >= T.targetMs;
+  save('focus_target', { h, m });
+}
+$('target-h').oninput = $('target-m').oninput = () => { readTarget(); drawTimer(); };
+$('note').oninput = $('subject').onchange = saveTimer;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); renderLand(); } });
+
+function setMode(mode) {
+  if (T.state !== 'stopped') return toast('أوقف المؤقت أو احفظ الجلسة قبل تغيير النمط', true);
+  T.mode = mode;
+  drawModeButtons();
+  resetTimer();
+}
+$('mode-stopwatch').onclick = () => setMode('stopwatch');
+$('mode-pomodoro').onclick = () => setMode('pomodoro');
+
+function toggleTimer() {
+  if (T.state === 'running') {
+    tick();
+    T.state = 'paused';
+    stopTicker();
+  } else {
+    T.state = 'running';
+    T.last = Date.now();
+    startTicker();
+    try { if (!APP && window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
+  drawControls();
+  saveTimer();
+  drawTimer();
+}
+
+function resetTimer() {
+  stopTicker();
+  Object.assign(T, { state: 'stopped', studyMs: 0, phaseMs: 0, phase: 'work', notified: false });
+  $('note').value = '';
+  drawControls();
+  saveTimer();
+  drawTimer();
+}
+
+function stopAndSave() {
+  tick();
+  const secs = Math.floor(T.studyMs / 1000);
+  if (secs < 10) { toast('الجلسة أقل من 10 ثوانٍ ولم تُحفظ', true); return resetTimer(); }
+  const before = gardenState();
+  logs.push({ id: Date.now().toString(), date: new Date().toISOString(), subjectId: $('subject').value,
+    durationSeconds: secs, notes: $('note').value.trim() });
+  saveLogs();
+  resetTimer();
+  const after = gardenState();
+  if (after.full > before.full) notify('شجرة كملت! اتزرعت شجرة جديدة في أرضك.');
+  else toast(`تم حفظ الجلسة! الشجرة كبرت +${grow(secs).toFixed(2)} مرحلة`);
+}
+$('btn-start').onclick = toggleTimer;
+$('btn-save').onclick = stopAndSave;
+$('btn-reset').onclick = resetTimer;
+
+let audio;
+function notify(msg) {
+  if (quiet) return;
+  toast(msg);
+  if (APP) return APP.postMessage(msg); // the app plays the beep and shows the Windows notification
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator();
+    o.type = 'square';
+    o.frequency.value = 520;
+    const g = audio.createGain(); g.gain.value = 0.12;
+    o.connect(g); g.connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + 0.4);
+  } catch (e) {}
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('متتبع الدراسة', { body: msg }); } catch (e) {}
+}
+
+// ---------- add / edit a session by hand ----------
+let editingId = null;
+function openForm(log) {
+  const f = $('manual');
+  f.classList.remove('hidden');
+  $('m-subject').innerHTML = subjectOptions(log && !subjects.some(s => s.id === log.subjectId) ? log.subjectId : null);
+  editingId = log ? log.id : null;
+  $('m-title').textContent = log ? 'تعديل الجلسة' : 'جلسة يدوية';
+  $('m-save').textContent = log ? 'حفظ التعديل' : 'حفظ';
+  const when = log ? new Date(log.date) : new Date();
+  $('m-subject').value = log ? log.subjectId : $('subject').value;
+  $('m-date').value = localDay(when);
+  $('m-time').value = pad(when.getHours()) + ':' + pad(when.getMinutes());
+  const d = log ? log.durationSeconds : 1800;
+  $('m-h').value = Math.floor(d / 3600);
+  $('m-m').value = Math.floor(d % 3600 / 60);
+  $('m-note').value = log ? (log.notes || '') : '';
+  f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function closeForm() { $('manual').classList.add('hidden'); editingId = null; }
+$('btn-add').onclick = () => $('manual').classList.contains('hidden') || editingId ? openForm(null) : closeForm();
+$('m-cancel').onclick = closeForm;
+
+$('manual').onsubmit = e => {
+  e.preventDefault();
+  const h = parseInt($('m-h').value) || 0, m = parseInt($('m-m').value) || 0;
+  let secs = (h * 60 + m) * 60;
+  const start = new Date($('m-date').value + 'T' + $('m-time').value);
+  if (secs <= 0) return toast('أدخل مدة أكبر من صفر', true);
+  if (secs > 24 * 3600) return toast('المدة أطول من يوم كامل', true);
+  if (isNaN(start) || start > new Date()) return toast('لا يمكن إضافة جلسة في المستقبل', true);
+  const data = { date: start.toISOString(), subjectId: $('m-subject').value, notes: $('m-note').value.trim() };
+  if (editingId) {
+    const l = logs.find(x => x.id === editingId);
+    if (!l) { closeForm(); return toast('الجلسة دي مش موجودة', true); }
+    // keep the original seconds if the hours and minutes were not changed
+    if (Math.floor(l.durationSeconds / 3600) === h && Math.floor(l.durationSeconds % 3600 / 60) === m) secs = l.durationSeconds;
+    Object.assign(l, data, { durationSeconds: secs });
+    saveLogs();
+    toast('تم تعديل الجلسة، والأرض اتحسبت من جديد');
+  } else {
+    logs.push(Object.assign({ id: Date.now().toString(), durationSeconds: secs }, data));
+    saveLogs();
+    toast('تمت إضافة الجلسة');
+  }
+  closeForm();
+};
+
+// ---------- subjects ----------
+const subjectOptions = extraId => subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')
+  + (extraId ? `<option value="${esc(extraId)}">مادة محذوفة</option>` : '');
+
+function renderSubjects() {
+  const sel = $('subject'), cur = sel.value;
+  sel.innerHTML = subjectOptions();
+  if (subjects.some(s => s.id === cur)) sel.value = cur;
+  $('subjects').innerHTML = subjects.map(s => `
+    <div class="card row" style="justify-content:space-between">
+      <span><span class="dot" style="background:${safeColor(s.color)}"></span>${esc(s.name)}</span>
+      ${subjects.length > 1 ? `<button class="danger sm" data-del-subject="${esc(s.id)}">حذف</button>` : ''}
+    </div>`).join('');
+}
+$('subjects').onclick = async e => {
+  const b = e.target.closest('[data-del-subject]');
+  if (!b) return;
+  if (!await ask('حذف هذه المادة؟ ستبقى جلساتها في السجل باسم "مادة محذوفة".', 'حذف')) return;
+  subjects = subjects.filter(s => s.id !== b.dataset.delSubject);
+  save('focus_subjects', subjects);
+  renderSubjects();
+  refreshData();
+  saveTimer();
+  toast('تم حذف المادة');
+};
+
+$('subject-form').onsubmit = e => {
+  e.preventDefault();
+  const name = $('s-name').value.trim();
+  if (!name) return;
+  if (subjects.some(s => s.name === name)) return toast('هذه المادة موجودة بالفعل', true);
+  subjects.push({ id: 'sub_' + Date.now(), name, color: $('s-color').value });
+  save('focus_subjects', subjects);
+  $('s-name').value = '';
+  renderSubjects();
+  toast(`تمت إضافة مادة "${name}"`);
+};
+
+// ---------- logs ----------
+function renderLogs() {
+  if (!logs.length) {
+    $('logs').innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px">لا توجد جلسات بعد. ابدأ المؤقت وسجّل أول جلسة!</td></tr>';
+    return;
+  }
+  $('logs').innerHTML = logs.map(l => {
+    const s = subjectOf(l.subjectId), d = l.durationSeconds;
+    const when = new Date(l.date).toLocaleString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const dur = (d >= 3600 ? Math.floor(d / 3600) + 'س ' : '') + Math.floor(d % 3600 / 60) + 'د ' + d % 60 + 'ث';
+    return `<tr>
+      <td class="muted">${esc(when)}</td>
+      <td><span class="dot" style="background:${safeColor(s.color)}"></span>${esc(s.name)}</td>
+      <td class="dur">${dur}</td>
+      <td>${esc(l.notes && l.notes !== 'بدون ملاحظات' ? l.notes : '—')}</td>
+      <td class="act"><button class="sm" data-edit="${esc(l.id)}" title="تعديل">تعديل</button>
+        <button class="danger sm" data-del="${esc(l.id)}" title="حذف">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+$('logs').onclick = async e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed) { const l = logs.find(x => x.id === ed.dataset.edit); if (l) openForm(l); }
+  if (del) {
+    if (!await ask('حذف هذه الجلسة؟', 'حذف')) return;
+    logs = logs.filter(l => l.id !== del.dataset.del);
+    if (editingId === del.dataset.del) closeForm();
+    saveLogs();
+    toast('تم حذف الجلسة');
+  }
+};
+
+$('btn-clear').onclick = async () => {
+  if (!logs.length || !await ask('هل أنت متأكد من مسح جميع السجلات؟ الأرض كلها هترجع فاضية، ولا يمكن التراجع.', 'امسح الكل')) return;
+  logs = [];
+  closeForm();
+  saveLogs();
+  toast('تم مسح جميع السجلات');
+};
+
+// ---------- dashboard ----------
+function renderDashboard() {
+  const today = localDay(new Date());
+  const byDay = {}, bySubject = {};
+  let total = 0;
+  logs.forEach(l => {
+    const day = localDay(new Date(l.date));
+    byDay[day] = (byDay[day] || 0) + l.durationSeconds;
+    bySubject[l.subjectId] = (bySubject[l.subjectId] || 0) + l.durationSeconds;
+    total += l.durationSeconds;
+  });
+  const todaySecs = byDay[today] || 0;
+  $('d-today').textContent = hm(todaySecs);
+  $('d-goal').style.width = Math.min(100, todaySecs / 144) + '%'; // 4h goal = 14400s
+  $('d-total').textContent = hm(total);
+  $('d-count').textContent = logs.length;
+  const top = Object.entries(bySubject).sort((a, b) => b[1] - a[1])[0];
+  $('d-top').textContent = top ? subjectOf(top[0]).name : '-';
+
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push({ label: d.getDate(), secs: byDay[localDay(d)] || 0 });
+  }
+  const max = Math.max(3600, ...days.map(d => d.secs));
+  $('chart').innerHTML = days.map(d => `<div title="${hm(d.secs)}">${d.secs ? (d.secs / 3600).toFixed(1) : ''}
+    <span style="height:${d.secs / max * 100}%"></span>${d.label}</div>`).join('');
+
+  const ids = [...new Set([...subjects.map(s => s.id), ...Object.keys(bySubject)])];
+  $('per-subject').innerHTML = ids.map(id => {
+    const s = subjectOf(id), secs = bySubject[id] || 0, pct = total ? (secs / total * 100).toFixed(1) : 0;
+    return `<div style="margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;font-size:.92rem"><span>${esc(s.name)}</span><span class="muted">${hm(secs)} (${pct}%)</span></div>
+      <div class="bar"><i style="width:${pct}%;background:${safeColor(s.color)}"></i></div></div>`;
+  }).join('');
+}
+
+function renderStreak() {
+  const days = new Set(logs.map(l => localDay(new Date(l.date))));
+  const d = new Date();
+  if (!days.has(localDay(d))) d.setDate(d.getDate() - 1); // today not studied yet: count from yesterday
+  let n = 0;
+  while (days.has(localDay(d))) { n++; d.setDate(d.getDate() - 1); }
+  $('streak').textContent = n;
+}
+
+function refreshData() {
+  renderLogs();
+  renderStreak();
+  renderLand();
+  if (!$('view-dashboard').classList.contains('hidden')) renderDashboard();
+}
+
+// ---------- init ----------
+$('date').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+renderSubjects();
+refreshData();
+restoreTimer();
+if (TABS.includes(BOOT.get('tab'))) showTab(BOOT.get('tab'));
+// The app calls this when minimized, before it unloads the page. "busy" = something half-typed would be lost.
+window.appSnapshot = () => {
+  tick();
+  if (!$('manual').classList.contains('hidden') || !$('dlg').classList.contains('hidden') || $('s-name').value
+    || (T.state === 'stopped' && $('note').value)) return 'busy';
+  const tab = TABS.find(t => !$('view-' + t).classList.contains('hidden'));
+  return [T.state, T.mode, T.phase, T.studyMs, T.phaseMs, T.targetMs,
+    `&tab=${tab}&mode=${T.mode}&subject=${encodeURIComponent($('subject').value)}`].join('|');
+};
+// re-check the land after midnight
+setInterval(renderLand, 60000);
+}
+</script>
+</body>
+</html>
